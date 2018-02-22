@@ -15,7 +15,6 @@ import (
     "fmt"
     "github.com/SirGFM/GoWebSocketProxy/websocket"
     "math/rand"
-    "net"
 )
 
 type EchoServer struct{
@@ -27,7 +26,7 @@ type EchoServer struct{
 
 // Stores the connection (so we may echo the message) and create a unique
 // identifier.
-func (*EchoServer) Clone(conn net.Conn) (websocket.Server, error) {
+func (*EchoServer) Clone(conn websocket.ClientConnection) (websocket.Server, error) {
     uid := make([]byte, 8)
     if _, err := rand.Read(uid); err != nil {
         return nil, err
@@ -49,9 +48,8 @@ func (es *EchoServer) Do(msg []byte, offset int) error {
     // Skip the first 'offset' bytes, which contain the received WebSocket frame
     payload = append(payload, msg[offset:]...)
 
-    // Wrap the message into a WebSocket frame
-    data := websocket.WrapFrame(websocket.TextFrame, payload, nil)
-    _, err := es.conn.Write(data)
+    // conn.Write already wraps the message into a Text WebSocket Frame
+    _, err := es.conn.Write(payload)
     return err
 }
 
@@ -60,7 +58,7 @@ func (*EchoServer) Cleanup() {
 }
 ```
 
-* `Clone(conn net.Conn) websocket.Server`
+* `Clone(conn websocket.ClientConnection) websocket.Server`
 
     This function is used by `websocket.Context.Run()` to create a unique
     instance of the server for each connecting client. If the server won't
